@@ -54,6 +54,23 @@ test_http() {
   fi
 }
 
+test_standalone_app() {
+  # Run the app image standalone (without compose) to verify it self-starts on
+  # port 8000 with no extra configuration — Part Two requirement #2.
+  docker run -d -p 8000:8000 --name validate_standalone_app containerize_app 2>/dev/null
+  sleep 2
+
+  status_code=$(curl -s -o /dev/null -w %{http_code} http://localhost:8000/ 2>/dev/null)
+  if [[ $status_code == "200" ]]; then
+    echo "Pass: standalone app container responds on port 8000 (HTTP ${status_code})"
+  else
+    echo "Fail: standalone app container did not respond on port 8000 (HTTP ${status_code})"
+  fi
+
+  docker stop validate_standalone_app > /dev/null 2>&1
+  docker rm validate_standalone_app > /dev/null 2>&1
+}
+
 test_local_dev() {
   # find and replace 'easier' with 'harder' in the content line to simulate local development
   sed -i.bak '/content/s/easier/harder/' app/src/server.py
@@ -119,6 +136,10 @@ echo "------------------------------------------------------------------------"
 echo "| Testing hot reload for local development...                          |"
 echo "------------------------------------------------------------------------"
 test_local_dev
+echo "------------------------------------------------------------------------"
+echo "| Testing standalone app container on port 8000...                     |"
+echo "------------------------------------------------------------------------"
+test_standalone_app
 echo "------------------------------------------------------------------------"
 echo "| Docker image sizes:                                                  |"
 echo "------------------------------------------------------------------------"
